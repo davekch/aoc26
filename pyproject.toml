@@ -1,0 +1,17 @@
+[project]
+name = "aoc26"
+version = "0.1.0"
+description = "Advent of Code solutions 2026"
+readme = "README.md"
+requires-python = ">=3.15"
+dependencies = [
+    "aoc",
+]
+
+[tool.uv.workspace]
+members = [
+    "aoc/utils/py",
+]
+
+[tool.uv.sources]
+aoc = { workspace = true, editable = true }
