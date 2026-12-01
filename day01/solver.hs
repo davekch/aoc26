@@ -8,18 +8,18 @@ import AoC
 import AoC.Utils
 import AoC.CLI
 
-type Parsed = [Int]
+type Parsed = [(Int, Int)]
 type Sol1 = Int
 type Sol2 = Int
 
 parse :: String -> Parsed
-parse = map read . lines
+parse = sortBy (compare `on` snd) . Map.toList . counter . map read . lines
 
 solve1 :: Parsed -> Sol1
-solve1 = product . take 3 . map fst . reverse . sortBy (compare `on` snd) . Map.toList . counter
+solve1 = product . take 3 . map fst . reverse
 
 solve2 :: Parsed -> Sol2
-solve2 = product . take 3 . map fst . sortBy (compare `on` snd) . Map.toList . counter
+solve2 = product . take 3 . map fst
 
 
 testdata = [r|57
