@@ -3,4 +3,4 @@ AOC_SESSION
 */*.png
 
 __pycache__/
-
+.stack-work/
