@@ -8,23 +8,15 @@ import AoC
 import AoC.Utils
 import AoC.CLI
 
+type Color = Char
 type Parsed = [Color]
 type Sol1 = Int
 type Sol2 = Int
 
-data Color = R | O | Y | G | B | V deriving (Show, Eq, Ord)
-colorindices = Map.fromList (zip [R, O, Y, G, B, V] [0..])
+colorindices = Map.fromList (zip "roygbv" [0..])
 
 parse :: String -> Parsed
-parse = map (\c -> case c of
-    'r' -> R
-    'o' -> O
-    'y' -> Y
-    'g' -> G
-    'b' -> B
-    'v' -> V
-    _ -> undefined
-    )
+parse = id
 
 distance :: Color -> Color -> Int
 distance a b
@@ -36,10 +28,10 @@ countSteps _ [] = 0
 countSteps pos (c:cs) = (distance pos c) + (countSteps c cs)
 
 solve1 :: Parsed -> Sol1
-solve1 = countSteps R
+solve1 = countSteps 'r'
 
 solve2 :: Parsed -> Sol2
-solve2 = solve1 . reverse . sortBy (comparing (distance R))
+solve2 = solve1 . reverse . sortBy (comparing (distance 'r'))
 
 
 testdata = [r|obbvb|]
