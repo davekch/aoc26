@@ -13,12 +13,10 @@ type Sol1 = Int
 type Sol2 = Int
 
 parse :: String -> Parsed
-parse = Set.fromList . concat . map (indexTrees 0) . zip [0..] . lines
-    where
-        indexTrees _ (_, "") = []
-        indexTrees x (y, (c:cs))
-            | c == '#' = (x,y) : (indexTrees (x+1) (y, cs))
-            | otherwise = indexTrees (x+1) (y, cs)
+parse input = Set.fromList [(x, y)
+    | (y, line) <- zip [0..] (lines input),
+      (x, c) <- zip [0..] line, c == '#'
+    ]
 
 -- assumes x2 > x1, y2 >= y1; returns 1 if the two points span a square with two other points in the data, else 0
 findSquare :: Parsed -> Point -> Point -> Int
