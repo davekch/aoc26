@@ -38,5 +38,7 @@ testdata = [r|obbvb|]
 testresult1 = 16
 testdata2 = "roygbvroygbvroygbv"
 testresult2 = 103
+test1 = test (solve1 . parse) testdata testresult1
+test2 = test (solve2 . parse) testdata2 testresult2
 
-main = main' parse solve1 solve2 testdata testresult1 testresult2
+main = main' parse solve1 solve2 test1 test2

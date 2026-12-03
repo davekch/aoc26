@@ -33,8 +33,23 @@ solve1 parsed = sum . map sum $ [map (findSquare parsed j) row | (j, row) <- zip
     where
         combine ls = [(a,b) | a<-ls, b<-ls, a<b]
 
+
+parse' :: Parsed -> [(Int, Int)]
+parse' parsed = concat $ [map (,i) line | (i,line) <- zip [0..] parsed]
+
+findSquare' :: [(Int, Int)] -> (Int, Int) -> (Int, Int) -> Int
+-- assumes x2 > x1, y2 > y1
+findSquare' trees (x1,y1) (x2,y2)
+    | p1' `elem` trees && p2' `elem` trees = 1
+    | otherwise = 0
+    where
+        p1' = (x1 - (y2-y1), y1 + (x2-x1))
+        p2' = (x2 - (y2-y1), y2 + (x2-x1))
+
 solve2 :: Parsed -> Sol2
-solve2 parsed = undefined
+solve2 parsed = sum . map (uncurry (findSquare' parsed')) $ [((x1,y1), (x2,y2)) | (x1,y1) <- parsed', (x2,y2) <- parsed', x2>x1, y2>=y1]
+    where
+        parsed' = parse' parsed
 
 
 testdata = [r|#.#.#

@@ -46,5 +46,7 @@ testdata = [r|57
 |]
 testresult1 = 186276
 testresult2 = 193050
+test1 = test (solve1 . parse) testdata testresult1
+test2 = test (solve2 . parse) testdata testresult2
 
-main = main' parse solve1 solve2 testdata testresult1 testresult2
+main = main' parse solve1 solve2 test1 test2
