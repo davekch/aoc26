@@ -20,3 +20,8 @@ executable day02
     import: solver-settings
     main-is: solver.hs
     hs-source-dirs: day02
+
+executable day03
+    import: solver-settings
+    main-is: solver.hs
+    hs-source-dirs: day03
