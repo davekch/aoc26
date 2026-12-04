@@ -18,29 +18,27 @@ type Sol2 = Int
 parse :: String -> Parsed
 parse = lines
 
-matchColor :: Color -> Color -> Bool
-matchColor a b = (a == b) || (a == '?') || (b == '?')
-
-matchCode :: Barcode -> Barcode -> Bool
-matchCode a b = and $ zipWith matchColor a b
-
-reduceCodes :: Barcode -> Barcode -> Maybe Barcode
-reduceCodes code1 code2 = sequence $ zipWithLong Just (\a b ->
+-- superimpose two barcodes such that '?' is replaced by letters
+-- and Nothing is returned if the barcodes don't match
+superimpose :: Barcode -> Barcode -> Maybe Barcode
+superimpose code1 code2 = sequence $ zipWithLong Just (\a b ->
         if a == '?' then Just b
         else if b == '?' then Just a
         else if a == b then Just a
         else Nothing
     ) code1 code2
 
-stack :: Int -> Barcode -> Maybe Barcode
-stack n code = foldM reduceCodes (take n code) (chunksOf n code)
+-- check if the first n colors in code can be repeated to make the whole code
+-- by recursively superimposing chunks
+repeatable :: Int -> Barcode -> Maybe Barcode
+repeatable n code = foldM superimpose (take n code) (chunksOf n code)
 
 
 solve1 :: Parsed -> Sol1
-solve1 parsed = sum . catMaybes $ [fmap length (msum [stack n code | n<-[1..]]) | code <- parsed]
+solve1 parsed = sum . catMaybes $ [fmap length (msum [repeatable n code | n<-[1..]]) | code <- parsed]
 
 solve2 :: Parsed -> Sol2
-solve2 parsed = fromJust . fmap length $ msum [stack n (concat parsed) | n <- [1..]]
+solve2 parsed = fromJust . fmap length $ msum [repeatable n (concat parsed) | n <- [1..]]
 
 
 testcases_p1 = [[r|rgbrgbrgbr
