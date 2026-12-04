@@ -8,6 +8,7 @@ common solver-settings
         base >=4.19 && <5,
         raw-strings-qq,
         containers,
+        split,
         AoC
     default-language: GHC2021
 
@@ -25,3 +26,8 @@ executable day03
     import: solver-settings
     main-is: solver.hs
     hs-source-dirs: day03
+
+executable day04
+    import: solver-settings
+    main-is: solver.hs
+    hs-source-dirs: day04
