@@ -67,8 +67,23 @@ solve1 parsed = sum $ foldl Set.union Set.empty [
     | n <- [0..3]
     ]
 
+
+press' x button = if new > 9999 then x else new
+    where
+        new = press x button
+
+tryAllButtons :: Parsed -> Set.Set Int -> [Int] -> Set.Set Int
+tryAllButtons _ seen [] = seen
+tryAllButtons buttons seen (q:queue) = tryAllButtons buttons newseen newqueue
+    where
+        currentseen = [press' q btn | btn <- buttons]
+        new = filter (not . (flip Set.member seen)) currentseen
+        newseen = Set.union seen (Set.fromList new)
+        newqueue = queue ++ new
+
+
 solve2 :: Parsed -> Sol2
-solve2 parsed = undefined
+solve2 parsed = sum $ tryAllButtons parsed Set.empty [0]
 
 
 -- test intermediate
@@ -79,7 +94,7 @@ tst = testMany (pressSequence . parse) tstcases tstresults
 testcases_p1 = ["[9] [*9] [/2] [1->9] [oct] [bksp]"]
 testresults_p1 = [4268]
 testcases_p2 = testcases_p1
-testresults_p2 = [0]
+testresults_p2 = [35332647]
 test1 = testMany (solve1 . parse) testcases_p1 testresults_p1
 test2 = testMany (solve2 . parse) testcases_p2 testresults_p2
 
