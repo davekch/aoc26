@@ -4,3 +4,6 @@ AOC_SESSION
 
 __pycache__/
 .stack-work/
+*.html
+*.js
+*.css
