@@ -37,3 +37,8 @@ executable day05
     import: solver-settings
     main-is: solver.hs
     hs-source-dirs: day05
+
+executable day07
+    import: solver-settings
+    main-is: solver.hs
+    hs-source-dirs: day07
