@@ -21,20 +21,35 @@ parse input = PassParams seed start len
         start = read . last $ splitOn ": " (ls!!1)
         len = read . last $ splitOn ": " (ls!!2)
 
-algo' :: Int -> String -> String
-algo' n pass = pass ++ (reverse . take n . drop (n-1) $ pass)
+-- given the index in the expanded string, return the step number
+-- that produced the letter at this index
+-- makes use of sum_i^N = N(N+1)/2
+stepFromIndex :: String -> Int -> Int
+stepFromIndex seed i = ceiling $ (-1 + sqrt (fromIntegral (1 + 8 * (i - length seed)))) / 2
 
-algo :: PassParams -> Int -> String -> String
-algo params@(PassParams seed _ _) 1 "" = algo params 2 (algo' 1 seed)
-algo params@(PassParams _ start len) n pass
-    | length pass >= (start + len) = take len . drop (start-1) $ pass
-    | otherwise = algo params (n+1) $ algo' n pass
+-- get the nth letter in the string constructed from seed
+extendedAt :: String -> Int -> Char
+extendedAt seed n
+    | n - 1 < length seed = seed !! (n - 1)
+    | otherwise = extendedAt seed n'
+    where
+        step = stepFromIndex seed n
+        relativeIndex = n - (length seed + step * (step - 1) `div` 2)
+        -- relativeIndex is the index of the letter in the substring that is added at this step
+        -- eg in step 3:
+        -- abcdeacb
+        --   ^^^   vvv
+        -- abcdeacbedc
+        --          ^--- this right here has relativeIndex 2
+        -- it is at n - (length + sum of integers up to step - 1)
+        -- then find the index n' of where this letter came from (example above: the middle c above `^^^`)
+        n' = step + step - relativeIndex
 
 solve1 :: Parsed -> Sol1
-solve1 params = algo params 1 ""
+solve1 (PassParams seed start len) = foldr (:) "" $ map (extendedAt seed) [start..start+len-1]
 
 solve2 :: Parsed -> Sol2
-solve2 (PassParams seed start len) = algo (PassParams seed (start + 100000000000000) len) 1 ""
+solve2 (PassParams seed start len) = foldr (:) "" $ map (extendedAt seed) [start+100000000000000..start+100000000000000+len-1]
 
 
 testcases_p1 = [[r|Seed: abcde
