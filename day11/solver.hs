@@ -13,6 +13,10 @@ import Text.Parsec ( Parsec
     )
 import qualified Text.Parsec as P
 import Data.Either (rights)
+import Data.Set (Set)
+import qualified Data.Set as S
+import Data.Range (Range(..), Bound(..), BoundType(..), (+=+))
+import Debug.Trace
 import AoC
 import AoC.Utils
 import AoC.CLI
@@ -56,8 +60,23 @@ eval acc (Condition x (Gt y)) = if acc > y then eval acc x else acc
 solve1 :: Parsed -> Sol1
 solve1 = foldl eval 2026
 
+
+evalReverse :: Int -> Expression -> Set Int
+evalReverse _   (Literal x) = S.fromList [x]
+evalReverse acc Acc = S.fromList [acc]
+evalReverse acc (Add  Acc        (Literal y)) = S.fromList [acc - y]
+evalReverse acc (Add (Literal x)  Acc)        = S.fromList [acc - x]
+evalReverse acc (Sub Acc         (Literal y)) = S.fromList [acc + y]
+evalReverse acc (Sub (Literal x) Acc)         = S.fromList [x - acc]
+evalReverse acc (Condition x (Lt y)) = S.union (S.filter (<y) (evalReverse acc x)) (S.fromList $ filter (>=y) [acc])
+evalReverse acc (Condition x (Gt y)) = S.union (S.filter (>y) (evalReverse acc x)) (S.fromList $ filter (<=y) [acc])
+
+cardinality :: Integral a => Range a -> a
+cardinality (SingletonRange _) = 1
+cardinality (SpanRange (Bound lo Inclusive) (Bound hi Inclusive)) = max 0 (hi - lo + 1)
+
 solve2 :: Parsed -> Sol2
-solve2 parsed = undefined
+solve2 = undefined -- length . foldr (\ex acs -> traceShow (ex, length acs) $ foldl S.union S.empty $ S.map ((flip evalReverse) ex) acs) (S.fromList [2026])
 
 
 testcase_p1 = [r|acc = acc + 48 if acc < 460
