@@ -15,7 +15,15 @@ import qualified Text.Parsec as P
 import Data.Either (rights)
 import Data.Set (Set)
 import qualified Data.Set as S
-import Data.Range (Range(..), Bound(..), BoundType(..), (+=+))
+import Data.Range
+    ( Range(..)
+    , Bound(..)
+    , BoundType(..)
+    , (+=+)
+    , joinRanges
+    , mergeRanges
+    , intersection
+    )
 import Debug.Trace
 import AoC
 import AoC.Utils
@@ -60,23 +68,47 @@ eval acc (Condition x (Gt y)) = if acc > y then eval acc x else acc
 solve1 :: Parsed -> Sol1
 solve1 = foldl eval 2026
 
+-- joinRanges does not work on ranges that result on infinite ranges so we skip those
+joinRangesInf ranges = case mergeRanges ranges of
+    [InfiniteRange] -> [InfiniteRange]
+    _               -> joinRanges ranges
 
-evalReverse :: Int -> Expression -> Set Int
-evalReverse _   (Literal x) = S.fromList [x]
-evalReverse acc Acc = S.fromList [acc]
-evalReverse acc (Add  Acc        (Literal y)) = S.fromList [acc - y]
-evalReverse acc (Add (Literal x)  Acc)        = S.fromList [acc - x]
-evalReverse acc (Sub Acc         (Literal y)) = S.fromList [acc + y]
-evalReverse acc (Sub (Literal x) Acc)         = S.fromList [x - acc]
-evalReverse acc (Condition x (Lt y)) = S.union (S.filter (<y) (evalReverse acc x)) (S.fromList $ filter (>=y) [acc])
-evalReverse acc (Condition x (Gt y)) = S.union (S.filter (>y) (evalReverse acc x)) (S.fromList $ filter (<=y) [acc])
+-- get the set of ranges which expression maps [-inf, inf] to
+image :: Expression -> [Range Int]
+image (Condition expr (Lt y)) = case expr of
+    Sub x Acc -> joinRangesInf [LowerBoundRange (Bound (eval (y-1) expr) Inclusive), LowerBoundRange (Bound y Inclusive)]
+    _         -> joinRangesInf [UpperBoundRange (Bound (eval (y-1) expr) Inclusive), LowerBoundRange (Bound y Inclusive)]
+image (Condition expr (Gt y)) = case expr of
+    Sub x Acc -> joinRangesInf [UpperBoundRange (Bound y Inclusive), UpperBoundRange (Bound (eval (y+1) expr) Inclusive)]
+    _         -> joinRangesInf [UpperBoundRange (Bound y Inclusive), LowerBoundRange (Bound (eval (y+1) expr) Inclusive)]
+image _ = [InfiniteRange]
+
+evalReverse :: Int -> Expression -> [Int]
+evalReverse _   (Literal x) = [x]
+evalReverse acc Acc = [acc]
+evalReverse acc (Add  Acc        (Literal y)) = [acc - y]
+evalReverse acc (Add (Literal x)  Acc)        = [acc - x]
+evalReverse acc (Sub Acc         (Literal y)) = [acc + y]
+evalReverse acc (Sub (Literal x) Acc)         = [x - acc]
+evalReverse acc (Condition x (Lt y)) = (filter (<y) (evalReverse acc x)) ++ (filter (>=y) [acc])
+evalReverse acc (Condition x (Gt y)) = (filter (>y) (evalReverse acc x)) ++ (filter (<=y) [acc])
+
+evalReverse' :: Range Int -> Expression -> [Range Int]
+evalReverse' (SingletonRange x) expr = map SingletonRange $ evalReverse x expr
+evalReverse' (SpanRange (Bound a Inclusive) (Bound b Inclusive)) expr = joinRanges [(minimum lowers) +=+ (minimum uppers), (maximum lowers) +=+ (maximum uppers)]
+    where
+        lowers = evalReverse a expr
+        uppers = evalReverse b expr
 
 cardinality :: Integral a => Range a -> a
 cardinality (SingletonRange _) = 1
 cardinality (SpanRange (Bound lo Inclusive) (Bound hi Inclusive)) = max 0 (hi - lo + 1)
 
 solve2 :: Parsed -> Sol2
-solve2 = undefined -- length . foldr (\ex acs -> traceShow (ex, length acs) $ foldl S.union S.empty $ S.map ((flip evalReverse) ex) acs) (S.fromList [2026])
+solve2 = sum . map cardinality . foldr
+    (
+        \expr ranges -> joinRanges . concat $ map (flip evalReverse' expr) (intersection (image expr) ranges)
+    ) [SingletonRange 2026]
 
 
 testcase_p1 = [r|acc = acc + 48 if acc < 460
