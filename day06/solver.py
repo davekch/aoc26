@@ -3,7 +3,7 @@
 from aoc import utils
 from aoc.cli import main
 from aoc.geometry import Vec
-from collections import defaultdict, deque
+from collections import defaultdict
 from bidict import bidict
 
 
@@ -19,84 +19,62 @@ def parse(raw_data: str):
     return g
 
 
-def place_graph_on_grid(graph: dict) -> bidict:
-    def is_corner(c):
-        return len(graph[c]) == 2
-
-    def is_edge(c):
-        return len(graph[c]) == 3
-
-    # get the corners of the grid (stricly unnecessary but this allows us to place
-    # a corner at (0,0))
-    corners = [n for n in graph if is_corner(n)]
-    # chooose a corner to start with
-    c = corners[0]
-    e1, e2 = graph[c]
-    coordinates = bidict({c: Vec(0,0), e1: Vec(1, 0), e2: Vec(0, 1)})
-    queue = deque(c for c in graph[e1] | graph[e2] if c not in coordinates)
-    while queue:
-        c = queue.popleft()
-        connections_in_grid = {coordinates[n] for n in graph[c] if n in coordinates}
-        if len(connections_in_grid) == 4:
-            coordinates[c] = Vec(
-                sum(v.x for v in connections_in_grid) // 4,
-                sum(v.y for v in connections_in_grid) // 4,
-            )
-        elif len(connections_in_grid) == 3:
-            n1, n2, n3 = connections_in_grid
-            if n1.x == n2.x:
-                # c sits between n1 and n2 on the y axis
-                coordinates[c] = Vec(n1.x, (n1.y + n2.y)//2)
-            elif n1.x == n3.x:
-                coordinates[c] = Vec(n1.x, (n1.y + n3.y)//2)
-            elif n2.x == n3.x:
-                coordinates[c] = Vec(n2.x, (n2.y + n3.y)//2)
-            elif n1.y == n2.y:
-                coordinates[c] = Vec((n1.x + n2.x)//2, n1.y)
-            elif n1.y == n3.y:
-                coordinates[c] = Vec((n1.x + n3.x)//2, n1.y)
-            elif n3.y == n2.y:
-                coordinates[c] = Vec((n3.x + n2.x)//2, n3.y)
+def spiral_fix(graph: dict) -> bidict:
+    coordinates = bidict({})  # mapping of nodes to coordinates
+    corners = [n for n in graph if len(graph[n]) == 2]
+    # choose one corner to start with
+    current_node = corners[0]
+    current_pos = Vec(0,0)
+    current_dir = Vec(1,0)
+    coordinates[current_node] = current_pos
+    while len(graph) != len(coordinates):
+        unfixed_neighbors = [n for n in graph[current_node] if n not in coordinates]
+        # print(f"{current_node=}, {current_pos=}, {current_dir=}, {unfixed_neighbors=}")
+        forward_left_pos = current_pos + current_dir + current_dir.rot90().rot90().rot90()
+        two_forward_pos = current_pos + 2 * current_dir
+        for n in unfixed_neighbors:
+            # print(f"check out neighbor {n=}")
+            if (
+                len(graph[n]) == 2
+                or (
+                    len([nn for nn in graph[n] if nn not in coordinates]) == 1
+                    and coordinates.inverse[two_forward_pos] in graph[n]
+                )
+            ):
+                # print("corner or inner corner")
+                current_node = n
+                current_pos += current_dir
+                current_dir = current_dir.rot90()
+                break
+            elif len(graph[n]) == 3:
+                # print("edge")
+                current_node = n
+                current_pos += current_dir
+                break
             else:
-                raise ValueError(f"shit: the 3 neighbors of {c} don't form a T")
-        elif len(connections_in_grid) == 2:
-            n1, n2 = connections_in_grid
-            if n1.x == n2.x:
-                coordinates[c] = Vec(n1.x, (n1.y + n2.y)//2)
-            elif n1.y == n2.y:
-                coordinates[c] = Vec((n1.x + n2.x)//2, n1.y)
-            else:
-                # two possibilities
-                p1 = Vec(n1.x, n2.y)
-                p2 = Vec(n2.x, n1.y)
-                if p1 in coordinates.inv and p2 not in coordinates.inv:
-                    # already taken
-                    coordinates[c] = p2
-                elif p2 in coordinates.inv and p1 not in coordinates.inv:
-                    coordinates[c] = p1
-                elif p1 in coordinates.inv and p2 in coordinates.inv:
-                    raise ValueError(f"shit: the 2 spots available for {c} are already taken: {p1, p2}")
-                else:
-                    print(f"ambiguous, try later: {c}, 2 neighbors in grid")
-                    queue.append(c)
-                    continue
+                if forward_left_pos in coordinates.inverse and coordinates.inverse[forward_left_pos] in graph[n]:
+                    # print("inner edge")
+                    current_node = n
+                    current_pos += current_dir
+                    break
         else:
-            print(f"ambiguous, try later: {c}, only 1 neighbor in grid")
-            queue.append(c)
-            continue
+            raise ValueError("could not place any neighbor")
 
-        for n in graph[c]:
-            if n not in coordinates and n not in queue:
-                queue.append(n)
-
+        coordinates[current_node] = current_pos
     return coordinates
 
 
 def solve1(data):
-    from aoc.network import to_digraph, draw_network
-    dg = to_digraph(data, nodeattrs={n: {"color": "red"} for n in [1, 2, 3, 2026]})
-    draw_network(dg, "graph.html", height="1500px")
-    # look at the thing and eyeball the middle lol
+    coordinates = spiral_fix(data)
+    minx, maxx, miny, maxy = utils.corners(coordinates.inverse)
+    middle = Vec((minx + maxx)//2, (miny + maxy)//2)
+
+    # from aoc.network import to_digraph, draw_network
+    # dg = to_digraph(data, nodeattrs={n: {"color": "red"} for n in coordinates})
+    # draw_network(dg, "graph.html", height="1500px")
+    # # look at the thing and eyeball the middle lol
+
+    return coordinates.inverse[middle]
 
 
 def solve2(data):
