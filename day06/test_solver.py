@@ -1,5 +1,6 @@
 import pytest
 from solver import parse, solve1, solve2
+from aoc.geometry import Vec
 
 TESTDATA = """7-8
 6-9,8
@@ -28,5 +29,10 @@ def test_solve1(parsed_data):
 
 # PART 2
 def test_solve2(parsed_data):
-    solution = solve2(parsed_data)
-    # asserts go here
+    test_constraints = {
+        1: Vec(11, 20),
+        2: Vec(10, 22),
+        3: Vec(12, 20),
+    }
+    solution = solve2(parsed_data, constraints=test_constraints)
+    assert solution == "12,22"

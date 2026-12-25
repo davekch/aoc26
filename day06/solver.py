@@ -7,6 +7,12 @@ from collections import defaultdict
 from bidict import bidict
 
 
+def plot_graph(graph):
+    from aoc.network import to_digraph, draw_network
+    dg = to_digraph(graph)
+    draw_network(dg, "graph.html", height="1500px")
+
+
 def parse(raw_data: str):
     g = defaultdict(set)
     for line in raw_data.splitlines():
@@ -16,7 +22,8 @@ def parse(raw_data: str):
         g[node] |= connections
         for c in connections:
             g[c].add(node)
-    return g
+    # plot_graph(g)
+    return spiral_fix(g)
 
 
 def spiral_fix(graph: dict) -> bidict:
@@ -64,21 +71,55 @@ def spiral_fix(graph: dict) -> bidict:
     return coordinates
 
 
-def solve1(data):
-    coordinates = spiral_fix(data)
+def solve1(coordinates):
     minx, maxx, miny, maxy = utils.corners(coordinates.inverse)
     middle = Vec((minx + maxx)//2, (miny + maxy)//2)
-
-    # from aoc.network import to_digraph, draw_network
-    # dg = to_digraph(data, nodeattrs={n: {"color": "red"} for n in coordinates})
-    # draw_network(dg, "graph.html", height="1500px")
-    # # look at the thing and eyeball the middle lol
-
     return coordinates.inverse[middle]
 
 
-def solve2(data):
-    pass
+def solve2(coordinates, constraints=None):
+    constraints = constraints or {
+        1: Vec(47, 30),
+        2: Vec(29, 59),
+        3: Vec(56, 35),
+    }
+
+    # shift
+    shift_vec = constraints[1] - coordinates[1]
+    coordinates = {n: c + shift_vec for n, c in coordinates.items()}
+    assert coordinates[1] == constraints[1]
+
+    # rotate
+    # move 1 to the origin and get the angle by which we need to rotate
+    angle = (coordinates[2] - coordinates[1]).angle(constraints[2] - coordinates[1])
+    coordinates = {
+        n: (c - coordinates[1]).rotate(angle) + coordinates[1] for n, c in coordinates.items()
+    }
+    assert coordinates[1] == constraints[1]
+    assert coordinates[2].snap_to_int() == constraints[2]
+
+    # mirror
+    # get the angle between the mirror axis and the x-axis
+    angle2 = (coordinates[2] - coordinates[1]).angle(Vec(1, 0))
+    # move 1 to origin, rotate the mirror axis onto the x-axis, mirror on the x-axis, then transform back
+    # step 1 move the mirror axis onto x-axis
+    coordinates = {
+        n: (c - constraints[1]).rotate(-angle2) for n, c in coordinates.items()
+    }
+    # step 2 mirror
+    coordinates = {
+        n: Vec(c.x, -c.y) for n, c in coordinates.items()
+    }
+    # step 3 rotate + translate back
+    coordinates = {
+        n: c.rotate(angle2) + constraints[1] for n, c in coordinates.items()
+    }
+    assert coordinates[1] == constraints[1]
+    assert coordinates[2].snap_to_int() == constraints[2]
+    assert coordinates[3].snap_to_int() == constraints[3]
+
+    target = coordinates[2026].snap_to_int()
+    return f"{target.x},{target.y}"
 
 
 if __name__ == "__main__":
